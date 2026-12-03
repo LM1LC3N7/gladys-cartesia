@@ -33,8 +33,8 @@ export class SpeechError extends Error {
     this.retryAfterMs = retryAfterMs;
     // false only when the request certainly never reached Cartesia.
     this.sent = sent;
-    // false only when Cartesia certainly did not synthesize it (a documented
-    // refusal of the request: 400, 401, 404, 422). Anything else may be billed.
+    // false only when it never left, or for a refusal of the request assumed
+    // made before any synthesis (400, 401, 404, 422). Anything else may be billed.
     this.processed = processed;
   }
 }
@@ -72,7 +72,11 @@ export const KNOWN_CODES = new Set([
   'plan_upgrade_required',
 ]);
 
-/** A refusal of the request Cartesia documents as not synthesized ("errors will not consume credits"). */
+/**
+ * A refusal of the request assumed made before any synthesis: Cartesia only
+ * says, in general, "errors will not consume credits" (pricing page); no
+ * status is listed. Every other error status stays counted.
+ */
 const NOT_PROCESSED = new Set([400, 401, 404, 422]);
 
 /** An MP3 starts with an ID3 tag or an MPEG audio frame sync (11 bits set). */

@@ -21,8 +21,8 @@
         "fr": "Votre compte Cartesia"
       },
       "description": {
-        "en": "Cartesia bills text to speech in credits, about 1 credit per character of text, from the monthly credits of your plan (Free plan included); past them, requests fail unless overages are enabled. Create a standard API key (not an admin key) on play.cartesia.ai. The integration counts 1.25 credits per character, so its limit is reached before the bill.",
-        "fr": "Cartesia facture la synthèse vocale en crédits, environ 1 crédit par caractère de texte, sur les crédits mensuels de votre offre (offre gratuite comprise) ; au-delà, les requêtes échouent sauf si les dépassements sont activés. Créez une clé d’API standard (pas une clé d’administration) sur play.cartesia.ai. L’intégration compte 1,25 crédit par caractère, pour que sa limite soit atteinte avant la facture."
+        "en": "Cartesia bills text to speech in credits, about 1 credit per character of text, from the monthly credits of your plan (Free plan included); past them, requests fail unless overages are enabled. Create a standard API key (not an admin key) on play.cartesia.ai. The integration counts 1.25 credits per character, a margin above Cartesia’s announced count.",
+        "fr": "Cartesia facture la synthèse vocale en crédits, environ 1 crédit par caractère de texte, sur les crédits mensuels de votre offre (offre gratuite comprise) ; au-delà, les requêtes échouent sauf si les dépassements sont activés. Créez une clé d’API standard (pas une clé d’administration) sur play.cartesia.ai. L’intégration compte 1,25 crédit par caractère, une marge au-dessus du compte annoncé par Cartesia."
       },
       "links": [
         {

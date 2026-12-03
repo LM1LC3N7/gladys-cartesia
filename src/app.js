@@ -8,8 +8,8 @@
 //   - the daily limit in credits (10,000 by default) over any 24 hours (a
 //     sliding window, per minute), each character counted 1.25 credit,
 //     counted before a request leaves and kept in /data (a request that may
-//     have been billed stays counted: only a documented refusal, 400, 401,
-//     404 or 422, or a request that never left, is given back);
+//     have been billed stays counted: only a refusal assumed made before any
+//     synthesis, 400, 401, 404 or 422, or a request that never left, is given back);
 //   - while /data is unread or cannot be written: 2 requests in 24 hours;
 //   - the same text in the same voice, model and speed served from memory
 //     (7 days, 50 clips), and asked several times at once, one request shared;
@@ -231,6 +231,19 @@ export class CartesiaApp {
       this.clientKey = null;
     }
     const sameKeys = before?.ok && cfg.ok && credsOf(before) === credsOf(cfg);
+    // A new key is always tried. After a restart only the two prints are
+    // known: the key in use when they matched is taken as the refused one, in
+    // memory, so the new key is compared to it in full (never to the prints).
+    if (
+      before?.ok &&
+      cfg.ok &&
+      !sameKeys &&
+      !this.refusedFull &&
+      this.refused &&
+      this.matches(this.refused, before)
+    ) {
+      this.refusedFull = sha256(credsOf(before));
+    }
     this.config = cfg;
     this.configRead = true;
     // Key changed: the last outcome no longer says anything. The same key
@@ -632,19 +645,16 @@ export class CartesiaApp {
       // matters more than a fraction of a cent). The status then says the
       // count is not saved; a crash at that moment may lose this request.
       const entry = { credits, bucket: this.count(credits) };
-      if (this.degraded()) {
-        entry.fallbackAt = this.now();
-        this.fallback.push(entry.fallbackAt);
-      }
       const saved = await within(this.save(), SAVE_BUDGET_MS, this.timers, false);
       if (!saved) this.setPersisted(false);
       if (this.stopped) {
         this.refund(entry); // never sent
         throw new Error(t('stopped', lang));
       }
-      // The write just failed (or /data is still unread): this request is
-      // one of the reserve budget, if one is left.
-      if (this.degraded() && entry.fallbackAt === undefined) {
+      // The write failed (or /data is still unread): this request is one of
+      // the reserve budget, if one is left (checked and taken at once, after
+      // the write: the only place a request joins the reserve).
+      if (this.degraded()) {
         try {
           this.fallbackGate(lang);
         } catch (err) {
@@ -725,11 +735,12 @@ export class CartesiaApp {
 
   failed(err, cfg, entry) {
     const kind = err instanceof SpeechError ? err.kind : 'network';
-    // Never sent, or refused by a status Cartesia documents as not processed
-    // (400, 401, 404, 422): not billed. Anything else (a 429, a 402, a 5xx,
+    // Never sent, or refused by a status assumed made before any synthesis
+    // (400, 401, 404, 422; Cartesia only says "errors will not consume
+    // credits", in general): given back. `processed` is false for both. Anything else (a 429, a 402, a 5xx,
     // an undocumented status, a timeout, a cut connection, a 200 whose clip
     // is unusable) may have been billed: it stays counted, never sent again.
-    if (err instanceof SpeechError && (err.sent === false || err.processed === false)) {
+    if (err instanceof SpeechError && err.processed === false) {
       this.refund(entry);
     }
     if (kind === 'refused') {

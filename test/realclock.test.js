@@ -1,7 +1,10 @@
 // -----------------------------------------------------------------------------
-// The app on a REAL moving clock (sped up 20 times): an unreadable /data read
-// again every 10 s (never early, a little late under load at most), a
-// synthesis aborted at 25 s, nothing left running after stop.
+// The app on a REAL moving clock (sped up 5 times: 1 s real = 5 s simulated):
+// an unreadable /data read again every 10 s (never early, up to 1.5 s real
+// late under load), a synthesis aborted at 25 s (never early, before the 30 s
+// of Gladys: up to 0.98 s real late), nothing left running after stop. Every
+// wait has a real budget far above what it needs (a loaded VM, observed:
+// 0.3 s real late at ×20).
 // -----------------------------------------------------------------------------
 
 import { test } from 'node:test';
@@ -12,7 +15,16 @@ import { createMemoryStore } from '../src/store.js';
 import { realClock, waitFor } from './helpers/clock.js';
 import { CONFIG, SELECTOR, fakeSpeech, hangUntilAbort, memoryLogger } from './helpers/app.js';
 
-const SPEED = 20;
+const SPEED = 5;
+
+/** Rejects after `ms` real milliseconds (a wait that fails, never hangs). */
+const budget = (promise, ms, what) =>
+  Promise.race([
+    promise,
+    new Promise((_, reject) =>
+      setTimeout(() => reject(new Error(`timed out waiting for ${what}`)), ms).unref(),
+    ),
+  ]);
 
 test('real clock: /data read again every 10 s; a request aborted at 25 s; nothing after stop', async (t) => {
   const clock = realClock({ speed: SPEED });
@@ -46,19 +58,20 @@ test('real clock: /data read again every 10 s; a request aborted at 25 s; nothin
     answeredAt = clock.monotonic();
     return r;
   });
-  await waitFor(() => reads.length >= 4, '4 reads of /data', 10_000);
+  // 30 s simulated = 6 s real; 30 s real allowed.
+  await waitFor(() => reads.length >= 4, '4 reads of /data', 30_000);
   const gaps = reads.slice(1).map((at, i) => at - reads[i]);
-  for (const gap of gaps) assert.ok(gap >= 9_900 && gap <= 15_000, `gap ${gap}`);
+  for (const gap of gaps) assert.ok(gap >= 9_900 && gap <= 17_500, `gap ${gap}`);
   // The hanging request: aborted at 25 s (never early), well before the 30 s of Gladys.
-  const result = await ack;
+  const result = await budget(ack, 30_000, 'the answer');
   const took = answeredAt - started;
   assert.equal(result.success, false);
-  assert.ok(took >= 24_900 && took <= 29_000, `took ${took}`);
+  assert.ok(took >= 24_900 && took <= 29_900, `took ${took}`);
   assert.equal(api.calls[0].signal.aborted, true);
 
-  await app.stop();
+  await budget(app.stop(), 10_000, 'stop');
   const count = reads.length;
-  await new Promise((resolve) => setTimeout(resolve, 1500)); // 30 s simulated
+  await new Promise((resolve) => setTimeout(resolve, 3000)); // 15 s simulated: one period and a half
   assert.equal(reads.length, count, 'no read after stop');
   assert.equal(clock.live, 0, 'no timer left');
 });

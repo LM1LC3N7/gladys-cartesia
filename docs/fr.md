@@ -33,13 +33,14 @@ Pour garder la facture en main :
 - **Longueur maximale d’un texte** (1 000 caractères par défaut, environ une minute de parole) : un texte plus long
   est coupé avant l’envoi, sur une espace s’il y en a une dans la seconde moitié.
 - **Limite quotidienne** (10 000 crédits par défaut, environ 8 000 caractères) : l’intégration compte **1,25 crédit
-  par caractère** (une unité UTF-16, jamais moins que les caractères affichés), pour atteindre sa limite avant le
-  compte de Cartesia. La limite vaut pour **n’importe quelles 24 heures** (une fenêtre glissante, comptée à la
-  minute), pas pour un jour du calendrier. Chaque requête est comptée en mémoire avant de partir, et écrite dans
-  `/data` (l’écriture attendue 1 s au plus). Une requête qui a pu être facturée reste comptée : pas de réponse,
-  connexion coupée, clip inutilisable, redirection, et tout statut d’erreur que Cartesia ne documente pas comme un
-  refus de la requête (429, 402, 403, 5xx, autres). Seule une requête jamais partie, ou refusée en 400, 401, 404 ou
-  422 (Cartesia : « les erreurs ne consomment pas de crédits »), est rendue. Une annonce n’est pas retenue par
+  par caractère** (une unité UTF-16, jamais moins que les caractères affichés), une marge au-dessus du compte
+  annoncé par Cartesia (qui varie un peu avec son pré-traitement). La limite vaut pour **n’importe quelles 24
+  heures** (une fenêtre glissante, comptée à la minute), pas pour un jour du calendrier. Chaque requête est comptée
+  en mémoire avant de partir, et écrite dans `/data` (l’écriture attendue 1 s au plus). Une requête qui a pu être
+  facturée reste comptée : pas de réponse, connexion coupée, clip inutilisable, redirection, et tout autre statut
+  d’erreur (429, 402, 403, 5xx, autres). Seule une requête jamais partie, ou refusée en 400, 401, 404 ou 422, est
+  rendue : ces refus sont supposés intervenir avant toute synthèse, d’après la phrase générale de la page de tarifs
+  de Cartesia, « errors will not consume credits » (aucun statut n’y est cité). Une annonce n’est pas retenue par
   `/data` plus de 3 s (2 s au plus pour la première lecture, 1 s pour une écriture).
 - **Budget de secours** : tant que `/data` n’a pas pu être lu (illisible, en lecture seule, mal monté) ou ne peut
   pas être écrit, le compte pourrait être perdu à un redémarrage : seules **2 requêtes en 24 heures** partent
@@ -85,10 +86,11 @@ Le statut de l’écran Configuration dit pourquoi :
 
 - **Clé d’API d’administration** : créez une clé standard ; rien n’est envoyé avec une clé d’administration.
 - **Cartesia a refusé cette clé d’API** (HTTP 401 : clé erronée, supprimée ou régénérée) : plus rien n’est envoyé
-  avec elle, même après un redémarrage (une fois `/data` lu), tant que vous ne saisissez pas une autre clé ou que
-  le bouton **Tester** ne réussit pas (il envoie quand même). `/data` ne garde que deux empreintes de 8 bits d’un
-  condensé salé de la clé refusée, jamais la clé : une nouvelle clé est essayée aussitôt ; après un redémarrage,
-  une autre clé a 1 chance sur 65 536 de sembler refusée, et le bouton Tester la débloque alors.
+  avec elle, même après un redémarrage (une fois `/data` lu), tant que vous ne saisissez pas une autre clé ou que le
+  bouton **Tester** ne réussit pas (il envoie quand même). `/data` ne garde que deux empreintes de 8 bits d’un
+  condensé salé de la clé refusée, jamais la clé : une nouvelle clé est essayée aussitôt, après un redémarrage aussi
+  (la clé qu’elle remplace est alors gardée en mémoire comme la clé refusée) ; seule une clé changée pendant l’arrêt
+  de Gladys a 1 chance sur 65 536 de sembler refusée, et le bouton Tester la débloque alors.
 - **Plus de crédit** (`quota_exceeded`, ou HTTP 402) : activez les dépassements ou changez d’offre. Aucune requête
   pendant 60 s, puis 2, 4… minutes jusqu’à 1 heure tant que cela dure ; le bouton Tester attend aussi. Ce n’est
   pas un refus de la clé.

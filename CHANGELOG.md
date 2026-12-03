@@ -25,9 +25,14 @@ the notes of the version's GitHub Release.
   `/data` is unread or unwritable, clips replayed from memory for the same
   text, voice, model and speed, identical requests at the same moment sharing
   one request, no retry, at most 2 requests at once. Only a request that never
-  left, or one refused with 400, 401, 404 or 422, is given back.
+  left, or one refused with 400, 401, 404 or 422 (assumed rejected before any
+  synthesis), is given back.
 - An admin key refused before sending; a key refused (HTTP 401) never sent
   again until it changes or the Test button succeeds; a pause after a
   throttling, a server error or no credit left (`quota_exceeded`, HTTP 402;
   60 s doubled up to 1 h, `Retry-After` up to 6 h), kept across a restart.
+- `/data` that cannot be read (denied, I/O error, a directory, over 1 MB) is
+  never taken as empty (the reserve budget applies); a torn or foreign file is
+  set aside as `cartesia.json.bad`. A new API key is always tried, after a
+  restart too.
 - "Test the voice" button.

@@ -85,6 +85,10 @@ try {
   rmSync(clean, { recursive: true, force: true });
   if (baseline.code !== 0) {
     console.log(`baseline ${baseline.code === 'HUNG' ? 'HUNG' : 'FAILED'}: fix the suite first`);
+    // The cause, not only the verdict: the failing tests and the end of the output.
+    const lines = baseline.out.split('\n');
+    console.log(lines.filter((l) => /^\s*not ok|took|gap|Error|signal|exit/.test(l)).join('\n'));
+    console.log(lines.slice(-40).join('\n'));
     throw new Error('baseline');
   }
   for (const [i, m] of list.entries()) {

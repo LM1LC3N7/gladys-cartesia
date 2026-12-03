@@ -40,9 +40,14 @@ async function fakeCartesia(handler) {
   });
   await new Promise((resolve) => srv.server.listen(0, '127.0.0.1', resolve));
   srv.url = `http://127.0.0.1:${srv.server.address().port}/tts/bytes`;
+  // Bounded: a test fails, never hangs, even on a loaded machine.
   srv.close = () => {
     for (const s of srv.sockets) s.destroy();
-    return new Promise((resolve) => srv.server.close(resolve));
+    srv.server.closeAllConnections();
+    return Promise.race([
+      new Promise((resolve) => srv.server.close(resolve)),
+      new Promise((resolve) => setTimeout(resolve, 2000).unref()),
+    ]);
   };
   return srv;
 }
@@ -195,7 +200,7 @@ test('an answer too large is cut at 5 MB; not MP3 or empty is refused, and count
       const chunk = Buffer.alloc(256 * 1024, 1);
       let sent = 0;
       const pump = () => {
-        while (sent < 64 * 1024 * 1024) {
+        while (sent < 64 * 1024 * 1024 && !res.destroyed) {
           sent += chunk.length;
           if (!res.write(chunk)) return res.once('drain', pump);
         }
@@ -215,11 +220,14 @@ test('an answer too large is cut at 5 MB; not MP3 or empty is refused, and count
   const speech = clientFor(srv);
   let err = await speech.synthesize(request()).catch((e) => e);
   assert.equal(err.kind, 'too_large');
-  // Billed by Azure: no status, so the app keeps it counted.
+  // May have been billed: no status, so the app keeps it counted.
   assert.equal(err.status, undefined);
-  // The read stopped: the server never wrote the 64 MB.
-  await new Promise((resolve) => setTimeout(resolve, 100));
-  assert.ok((srv.sentBeforeClose ?? 0) < 32 * 1024 * 1024, `${srv.sentBeforeClose}`);
+  // The read stopped: the server saw the answer dropped (5 s at most) before 32 MB.
+  const until = performance.now() + 5000;
+  while (srv.sentBeforeClose === undefined && performance.now() < until) {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  assert.ok(srv.sentBeforeClose < 32 * 1024 * 1024, `${srv.sentBeforeClose}`);
   mode = 'declared';
   err = await speech.synthesize(request(AbortSignal.timeout(2000))).catch((e) => e);
   assert.equal(err.kind, 'too_large');
@@ -284,6 +292,14 @@ test('classify: unknown codes kept out, not-sent codes recognised', () => {
     Object.assign(new TypeError('fetch failed'), { cause: { code: 'ENOTFOUND' } }),
   );
   assert.equal(dns.sent, false);
+  // A connection that could not be made in time: nothing left this machine.
+  const connect = classifyNetwork(
+    Object.assign(new TypeError('fetch failed'), { cause: { code: 'UND_ERR_CONNECT_TIMEOUT' } }),
+  );
+  assert.equal(connect.kind, 'network');
+  assert.equal(connect.code, 'UND_ERR_CONNECT_TIMEOUT');
+  assert.equal(connect.sent, false);
+  assert.equal(connect.processed, false);
   const aborted = classifyNetwork(new Error('x'), AbortSignal.abort());
   assert.equal(aborted.kind, 'timeout');
   assert.equal(classifyStatus(302).kind, 'bad_answer');

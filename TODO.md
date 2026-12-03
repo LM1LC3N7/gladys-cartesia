@@ -26,6 +26,10 @@
       only if the usage page shows it is safely above.
 - [ ] The status of an admin key on `/tts/bytes` (401 or 403): refused in the
       configuration already by its `sk_car_admin_` prefix.
+- [ ] That 400, 401, 404 and 422 are not billed: given back on the general
+      sentence of the pricing page, "errors will not consume credits"; the
+      docs list no status as unbilled (422 is named nowhere). If the usage
+      page shows one billed, count it.
 
 ## Later
 
@@ -72,12 +76,13 @@
   written to `/data` by wall time; a time ahead of the clock is counted from
   now (never dropped early); more than 2,880 buckets collapse into one.
 - **What stays counted** (lesson of wave 2): only a request that never left
-  (connection refused, DNS) or one refused with a status Cartesia documents
-  as a refusal of the request (400, 401, 404, 422) is given back. A 429, a
-  402, a 403, a 5xx, a 3xx, any other status, a timeout, a cut, an unusable
-  200 may have been billed: counted, never sent again. Cartesia's pricing
-  says "errors will not consume credits", but the integration does not rely
-  on it beyond the statuses above.
+  (connection refused, DNS, connect timeout) or one refused with 400, 401,
+  404 or 422 is given back. These four are assumed rejected before any
+  synthesis, a deduction: Cartesia only says, in general, "errors will not
+  consume credits" (pricing page), which would cover every status; no status
+  is listed (to confirm, above). A 429, a 402, a 403, a 5xx, a 3xx, any other
+  status, a timeout, a cut, an unusable 200 may have been billed: counted,
+  never sent again.
 - **Reserve budget** (rule § 5, lot 26): while /data was never read or its
   last write failed, only 2 requests in 24 hours leave (`FALLBACK_SENDS`),
   within the daily limit; checked before the queue, again after the write
@@ -94,8 +99,11 @@
   never a refusal, no pause.
 - **Refused key**: two 8-bit HMAC-SHA-256 prints (labels `a` and `b`) under a
   random salt in `/data`; the full hash in memory only, so a new key is always
-  tried in the same process; after a restart another key collides only if
-  both prints coincide (1/65,536), and the Test button clears it.
+  tried in the same process. After a restart, when the key is changed, the
+  previous one (it matched the prints) is kept in memory as the refused one,
+  so the new key is compared in full and always tried. Only a key already
+  changed while Gladys was stopped is compared to the prints: it collides if
+  both coincide (1/65,536), and the Test button clears it.
 - **Error bodies**: a JSON error body is read up to 4 KB for its
   `error_code` only, kept only when it is one of the documented codes; the
   `message` is never read into a log or a status (it could quote the text).
@@ -107,10 +115,20 @@
   part of the key.
 - **No categories beyond `assistants`** (the spec of the `tts` type).
 - **Concurrency 2** (the Free plan allows 2 TTS requests at once, 429 beyond).
-- **Mutation check**: the 97 mutants of `scripts/mutants.json` are killed
-  (2026-12-03). Two guards are kept though their mutants are equivalent
-  today: the 24-hour filter when `/data` is loaded (the window drops the same
-  buckets right after) and the bucket check of a refund (a bucket already
-  dropped no longer counts); the reserve check after a failed write is
-  unreachable with 2 requests in flight and a reserve of 2, tested by setting
-  the state by hand.
+- **Mutation check**: the 107 mutants of `scripts/mutants.json` are killed
+  (2026-12-03, r1 corrections). The 24-hour filter when `/data` is loaded is
+  NOT redundant: past 2,880 entries they are collapsed into one, old ones
+  included (3,000 entries at 40 h and 1 at 1 h: 15,100 counted instead of
+  100), tested. One guard is kept though its mutant is equivalent: the bucket
+  check of a refund (a bucket already dropped no longer counts). A request
+  joins the reserve budget only after the write, checked and taken at once
+  (the earlier addition before the write was redundant, removed).
+- **Real-clock test** at ×5 with wide margins (up to 1.5 s real late for a
+  read, 0.98 s for the abort) and real budgets for every wait; it measures
+  the periods of the retries and the abort, not a request budget (there is
+  no rate limiter to measure).
+- **Known limits, accepted**: the time left is taken before the write of
+  /data (1 s at most), so an abort may fall at 26 s instead of 25 s (still
+  under the 30 s of Gladys). A /data that does not parse is moved to `.bad`
+  and the count starts empty with the full limit, without the reserve budget
+  (the write is atomic: a torn file means a foreign or damaged volume).

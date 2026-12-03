@@ -336,6 +336,33 @@ test('after a restart, a new key sharing one print only is tried; sharing both, 
   assert.equal((await old.gladys.fake.ttsSynthesize('Hello', 'en')).success, true);
 });
 
+test('after a restart, the refused key replaced by one sharing both prints: the new key is tried', async () => {
+  const salt = '0123456789abcdef0123456789abcdef';
+  const target = prints(salt, { key: KEY });
+  let twin;
+  for (const key of candidates()) {
+    for (const d of '0123456789') {
+      const k = `${key}${d}`;
+      const p = prints(salt, { key: k });
+      if (p[0] === target[0] && p[1] === target[1]) {
+        twin = k;
+        break;
+      }
+    }
+    if (twin) break;
+  }
+  assert.ok(twin, 'a double collision exists among 1,757,600 candidates');
+  // Restarted with the refused key in the configuration: still refused.
+  const store = createMemoryStore({ refused: { salt, fp: target } });
+  const { gladys, api } = await makeApp({ store });
+  assert.equal((await gladys.fake.ttsSynthesize('Hello', 'en')).success, false);
+  assert.equal(api.calls.length, 0);
+  // Changed to a new key whose two prints coincide: tried (compared in full).
+  await gladys.fake.configUpdated({ ...CONFIG, api_key: twin });
+  assert.equal((await gladys.fake.ttsSynthesize('Hello', 'en')).success, true);
+  assert.equal(api.calls.length, 1);
+});
+
 test('brute force: the two prints point at about 1 key in 65,536, never at one key', () => {
   const salt = '0123456789abcdef0123456789abcdef';
   const target = prints(salt, { key: KEY });
@@ -605,6 +632,13 @@ test('a /data with more buckets than a day of minutes: kept as one, never lost',
   const { app } = await makeApp({ store });
   assert.equal(app.used(), 4000);
   assert.equal(app.buckets.length, 1);
+});
+
+test('/data: entries older than 24 h dropped before a day of minutes is collapsed (3,000 at 40 h + 1 at 1 h)', async () => {
+  const usage = Array.from({ length: 3000 }, (_, i) => [START - 40 * HOUR + i, 5]);
+  usage.push([START - HOUR, 100]);
+  const { app } = await makeApp({ store: createMemoryStore({ usage }) });
+  assert.equal(app.used(), 100);
 });
 
 test('2 requests in flight, 8 waiting, the next refused; a waiter gives up at the deadline', async () => {
@@ -1112,6 +1146,25 @@ test('the write fails just before sending: one of the reserve budget, the third 
   );
   assert.equal(acks.filter((a) => a.success).length, 2);
   assert.equal(b.api.calls.length, 2);
+});
+
+test('reserve budget spent: refused at once, before the queue, without waiting for a write of /data', async () => {
+  const store = createMemoryStore();
+  const { gladys, api, app, clock } = await makeApp({ store });
+  store.failSave = true;
+  assert.equal((await gladys.fake.ttsSynthesize('a', 'en')).success, true);
+  assert.equal((await gladys.fake.ttsSynthesize('b', 'en')).success, true);
+  // /data now hangs: a request that reached the write would wait its 1 s.
+  store.save = () => new Promise(() => {});
+  const used = app.used();
+  let third;
+  gladys.fake.ttsSynthesize('c', 'en').then((ack) => (third = ack));
+  await settle();
+  assert.ok(third, 'answered without the clock moving');
+  assert.match(third.error, /reserve budget/);
+  assert.equal(api.calls.length, 2);
+  assert.equal(app.used(), used);
+  await clock.advance(2 * SECOND); // lets a wrong path end (the test fails, never hangs)
 });
 
 test('limit reached, /data file made unreadable (chmod 000), restart: refused past the reserve budget', async (t) => {

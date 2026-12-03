@@ -32,14 +32,14 @@ To keep the bill under control:
 - **Maximum length of a text** (default 1,000 characters, about a minute of speech): a longer text is cut before it
   is sent, at a space when there is one in the second half.
 - **Daily limit** (default 10,000 credits, about 8,000 characters): the integration counts **1.25 credits per
-  character** (a UTF-16 unit, never fewer than the characters you see), so that it reaches its limit before
-  Cartesia's own count does. The limit applies to **any 24 hours** (a sliding window, counted per minute), not to a
-  calendar day. Each request is counted in memory before it leaves, and written to `/data` (the write waited for
-  1 s at most). A request that may have been billed stays counted: no answer, connection cut, unusable clip, a
-  redirect, and every error status Cartesia does not document as a refusal of the request (429, 402, 403, 5xx,
-  others). Only a request that never left, or one refused with 400, 401, 404 or 422 (Cartesia: "errors will not
-  consume credits"), is given back. An announcement is not held up by `/data` more than 3 s (2 s at most for the
-  first read, 1 s for a write).
+  character** (a UTF-16 unit, never fewer than the characters you see), a margin above Cartesia's announced count
+  (which varies slightly with its pre-processing). The limit applies to **any 24 hours** (a sliding window, counted
+  per minute), not to a calendar day. Each request is counted in memory before it leaves, and written to `/data`
+  (the write waited for 1 s at most). A request that may have been billed stays counted: no answer, connection cut,
+  unusable clip, a redirect, and every other error status (429, 402, 403, 5xx, others). Only a request that never
+  left, or one refused with 400, 401, 404 or 422, is given back: these are assumed rejected before any synthesis,
+  from the general sentence of Cartesia's pricing page "errors will not consume credits" (no status is listed
+  there). An announcement is not held up by `/data` more than 3 s (2 s at most for the first read, 1 s for a write).
 - **Reserve budget**: as long as `/data` could not be read (unreadable, read-only, mounted wrongly) or cannot be
   written, the count could be lost at a restart, so only **2 requests in 24 hours** leave (each bounded by the
   maximum length), within the daily limit. Past them, nothing is sent and the status says so; it lifts as soon as
@@ -83,10 +83,10 @@ The status of the Configuration screen says why:
 
 - **Admin API key**: create a standard key; nothing is sent with an admin key.
 - **Cartesia refused this API key** (HTTP 401: wrong, deleted or regenerated key): nothing more is sent with it,
-  even after a restart (once `/data` is read), until you enter another key or the **Test** button succeeds (it
-  sends anyway). `/data` keeps only two 8-bit prints of a salted hash of the refused key, never the key: a new key
-  is tried at once; after a restart, another key has 1 chance in 65,536 to look refused, and the Test button then
-  clears it.
+  even after a restart (once `/data` is read), until you enter another key or the **Test** button succeeds (it sends
+  anyway). `/data` keeps only two 8-bit prints of a salted hash of the refused key, never the key: a new key is
+  tried at once, after a restart too (the key it replaces is then kept in memory as the refused one); only a key
+  changed while Gladys was stopped has 1 chance in 65,536 to look refused, and the Test button then clears it.
 - **No credit left** (`quota_exceeded`, or HTTP 402): enable overages or change plan. No request for 60 s, then 2,
   4… minutes up to 1 hour while it goes on; the Test button waits too. This is not a refusal of the key.
 - **Denied** (HTTP 403): not a refusal of the key; the next announcement tries again.

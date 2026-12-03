@@ -56,13 +56,13 @@
   {
     "name": "refunded on a timeout",
     "file": "src/app.js",
-    "from": "if (err instanceof SpeechError && (err.sent === false || err.processed === false)) {",
+    "from": "if (err instanceof SpeechError && err.processed === false) {",
     "to": "if (true) {"
   },
   {
     "name": "never refunded",
     "file": "src/app.js",
-    "from": "if (err instanceof SpeechError && (err.sent === false || err.processed === false)) {",
+    "from": "if (err instanceof SpeechError && err.processed === false) {",
     "to": "if (false) {"
   },
   {
@@ -464,8 +464,8 @@
   {
     "name": "reserve budget not checked again after a failed write",
     "file": "src/app.js",
-    "from": "      if (this.degraded() && entry.fallbackAt === undefined) {",
-    "to": "      if (false) {"
+    "from": "      if (this.degraded()) {\n        try {\n          this.fallbackGate(lang);",
+    "to": "      if (false) {\n        try {\n          this.fallbackGate(lang);"
   },
   {
     "name": "reserve budget raised to 20 requests",
@@ -580,5 +580,65 @@
     "file": "src/app.js",
     "from": "if (this.buckets.length > 2 * 1440) {",
     "to": "if (false) {"
+  },
+  {
+    "name": "store: unreadable /data (EACCES, EIO) read as empty",
+    "file": "src/store.js",
+    "from": "throw new StoreUnreadable(err?.code ?? 'error');",
+    "to": "return {};"
+  },
+  {
+    "name": "store: a file over 1 MB parsed anyway",
+    "file": "src/store.js",
+    "from": "    if (text.length > MAX_BYTES) throw new StoreUnreadable('too large');\n",
+    "to": ""
+  },
+  {
+    "name": "store: a torn file not moved to .bad",
+    "file": "src/store.js",
+    "from": "      await this.fs.rename(this.path, `${this.path}.bad`);",
+    "to": ""
+  },
+  {
+    "name": "store: a failed move to .bad swallowed",
+    "file": "src/store.js",
+    "from": "      throw new StoreUnreadable(err?.code ?? 'unparsable');",
+    "to": ""
+  },
+  {
+    "name": "store: a JSON array taken as ours",
+    "file": "src/store.js",
+    "from": " && !Array.isArray(data)) return data;",
+    "to": ") return data;"
+  },
+  {
+    "name": "store: a JSON number taken as ours",
+    "file": "src/store.js",
+    "from": "if (data && typeof data === 'object' && ",
+    "to": "if (data !== null && "
+  },
+  {
+    "name": "/data entries older than 24 h kept at load",
+    "file": "src/app.js",
+    "from": "        if (age >= WINDOW_MS) continue;\n",
+    "to": ""
+  },
+  {
+    "name": "connect timeout taken as sent",
+    "file": "src/cartesia.js",
+    "from": "  'UND_ERR_CONNECT_TIMEOUT',\n",
+    "to": ""
+  },
+  {
+    "name": "after a restart, a new key compared to the prints only",
+    "file": "src/app.js",
+    "from": "      this.refusedFull = sha256(credsOf(before));",
+    "to": ""
+  },
+  {
+    "name": "reserve not taken after the write",
+    "file": "src/app.js",
+    "from": "        entry.fallbackAt = this.now();\n        this.fallback.push(entry.fallbackAt);",
+    "to": ""
   }
 ]

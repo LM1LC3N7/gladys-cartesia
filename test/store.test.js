@@ -6,10 +6,20 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, open, readFile, readdir, rename, rm, stat } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  open,
+  readFile,
+  readdir,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { FileStore } from '../src/store.js';
+import { FileStore, StoreUnreadable } from '../src/store.js';
 
 test('save: temporary file synced, renamed, then the directory synced; mode 0600', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'cartesia-store-'));
@@ -46,4 +56,88 @@ test('save: temporary file synced, renamed, then the directory synced; mode 0600
   assert.deepEqual(await readdir(dir), ['cartesia.json']);
   assert.equal((await stat(join(dir, 'cartesia.json'))).mode & 0o777, 0o600);
   assert.equal(JSON.parse(await readFile(join(dir, 'cartesia.json'), 'utf8')).usage.used, 42);
+});
+
+// load(): no chmod (skipped as root, in Docker): the failures come from an
+// injected `fs` or from what the file holds, so every case runs as root too.
+
+/** An `fs` whose readFile fails with `code`; renames recorded. */
+function failingRead(code) {
+  const renames = [];
+  return {
+    renames,
+    fs: {
+      open,
+      readFile: async () => {
+        throw Object.assign(new Error(code), { code });
+      },
+      rename: async (from, to) => {
+        renames.push([from, to]);
+      },
+    },
+  };
+}
+
+async function tempStore(t, fs) {
+  const dir = await mkdtemp(join(tmpdir(), 'cartesia-store-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  return { dir, store: new FileStore({ dir, ...(fs ? { fs } : {}) }) };
+}
+
+test('load: EACCES or EIO is unreadable (never empty), nothing moved; ENOENT is empty', async () => {
+  for (const code of ['EACCES', 'EIO']) {
+    const { fs, renames } = failingRead(code);
+    const store = new FileStore({ dir: '/nowhere', fs });
+    await assert.rejects(store.load(), (err) => {
+      assert.ok(err instanceof StoreUnreadable, code);
+      assert.match(err.message, new RegExp(code));
+      return true;
+    });
+    assert.deepEqual(renames, [], code);
+  }
+  const { fs } = failingRead('ENOENT');
+  assert.deepEqual(await new FileStore({ dir: '/nowhere', fs }).load(), {});
+});
+
+test('load: a directory in place of the file (EISDIR) is unreadable', async (t) => {
+  const { dir, store } = await tempStore(t);
+  await mkdir(join(dir, 'cartesia.json'));
+  await assert.rejects(store.load(), StoreUnreadable);
+  assert.deepEqual(await readdir(dir), ['cartesia.json']);
+});
+
+test('load: a file over 1 MB is unreadable, even valid JSON, and left in place', async (t) => {
+  const { dir, store } = await tempStore(t);
+  const big = JSON.stringify({ usage: [], pad: 'x'.repeat(1024 * 1024) });
+  await writeFile(join(dir, 'cartesia.json'), big);
+  await assert.rejects(store.load(), /too large/);
+  assert.deepEqual(await readdir(dir), ['cartesia.json']);
+});
+
+test('load: torn JSON, an array or a number is moved to .bad and read as empty', async (t) => {
+  for (const text of ['{"usage":[[1,2]', '[[1,2]]', '42']) {
+    const { dir, store } = await tempStore(t);
+    await writeFile(join(dir, 'cartesia.json'), text);
+    assert.deepEqual(await store.load(), {}, text);
+    assert.deepEqual(await readdir(dir), ['cartesia.json.bad'], text);
+    assert.equal(await readFile(join(dir, 'cartesia.json.bad'), 'utf8'), text);
+  }
+});
+
+test('load: a torn file that cannot be moved to .bad is unreadable (never overwritten)', async (t) => {
+  const { dir } = await tempStore(t);
+  await writeFile(join(dir, 'cartesia.json'), '{"torn');
+  const fs = {
+    open,
+    readFile,
+    rename: async () => {
+      throw Object.assign(new Error('EROFS'), { code: 'EROFS' });
+    },
+  };
+  const store = new FileStore({ dir, fs });
+  await assert.rejects(
+    store.load(),
+    (err) => err instanceof StoreUnreadable && /EROFS/.test(err.message),
+  );
+  assert.equal(await readFile(join(dir, 'cartesia.json'), 'utf8'), '{"torn');
 });
