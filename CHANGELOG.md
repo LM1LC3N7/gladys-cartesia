@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-03
+
 ### Added
 
 - First version: Cartesia as the text-to-speech provider of Gladys (type
@@ -36,3 +38,6 @@ the notes of the version's GitHub Release.
   set aside as `cartesia.json.bad`. A new API key is always tried, after a
   restart too.
 - "Test the voice" button.
+
+[Unreleased]: https://github.com/LM1LC3N7/gladys-cartesia/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/LM1LC3N7/gladys-cartesia/releases/tag/v0.1.1
