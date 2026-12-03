@@ -132,3 +132,7 @@
   under the 30 s of Gladys). A /data that does not parse is moved to `.bad`
   and the count starts empty with the full limit, without the reserve budget
   (the write is atomic: a torn file means a foreign or damaged volume).
+
+## Next patch
+
+- Review r2 (`_lots/lot27/reviews/cartesia-r2.md`): a corrupt /data set aside as `.bad` restarts empty without the spare budget (one-time overrun bounded by the daily limit); log a warning when the file is set aside and, to be the most prudent, keep the spare budget of 2 sends for 24 h after it.
