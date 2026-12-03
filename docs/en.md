@@ -1,61 +1,107 @@
-# Demo Devices Template
+# Cartesia
 
-This is the user documentation of the integration. Gladys re-hosts this file
-and shows a permanent **Documentation** link to it in the Configuration screen
-(in the user's language, with English as the fallback) — it is when
-configuring that the user needs it most. Keep the short onboarding hints in
-the `section` blocks of the manifest `config_schema`; put the long
-step-by-step (screenshots, troubleshooting…) here.
+Gives Gladys the voices of **Cartesia** (the Sonic models: its voice library, or a voice you cloned there) for its
+announcements (the "Play a notification" scene action) and the voice assistant reply, with **the API key of your
+own Cartesia account**. Unofficial: not affiliated with Cartesia.
 
-## What you get
+This integration has never been tested with a real Cartesia account yet: it was built from the Cartesia API
+documentation (docs.cartesia.ai, "Text-to-Speech (Bytes)", "API Errors", "Pricing", "Concurrency", December 2026)
+and tested against a local imitation of that API.
 
-Six demo devices show up after installation: a weather station (real data
-from Open-Meteo), a switch, a dimmable light, a smart plug with power
-metering, a motion sensor and a camera.
+## What it does
+
+Gladys sends a text (2,000 characters at most) and the language of the user. The integration picks the voice you
+chose for that language (French, English or German; the voice of the "Language when unknown" otherwise, which then
+speaks the language asked), asks Cartesia for an MP3 clip (44.1 kHz, 128 kbit/s) with the model you chose, and
+hands it to Gladys, which plays it on your speakers.
+
+Then, in Gladys, open **Integrations → Artificial Intelligence**, card **Voice**, and select **Cartesia**.
+
+Limits of Gladys itself (not of this integration): the clip is served to speakers on your local network, and the
+voice assistant reply stays in text in an HTTPS page (see the Gladys documentation).
+
+## What it costs
+
+Cartesia bills text to speech in **credits**, "about 1 credit per character" of text, varying slightly with its
+pre-processing ([docs.cartesia.ai/pricing](https://docs.cartesia.ai/pricing), December 2026), from the monthly
+credits of your plan (the Free plan included). Once they are used, requests fail, unless overages are enabled on
+your account (then they are billed on top).
+
+To keep the bill under control:
+
+- **Maximum length of a text** (default 1,000 characters, about a minute of speech): a longer text is cut before it
+  is sent, at a space when there is one in the second half.
+- **Daily limit** (default 10,000 credits, about 8,000 characters): the integration counts **1.25 credits per
+  character** (a UTF-16 unit, never fewer than the characters you see), so that it reaches its limit before
+  Cartesia's own count does. The limit applies to **any 24 hours** (a sliding window, counted per minute), not to a
+  calendar day. Each request is counted in memory before it leaves, and written to `/data` (the write waited for
+  1 s at most). A request that may have been billed stays counted: no answer, connection cut, unusable clip, a
+  redirect, and every error status Cartesia does not document as a refusal of the request (429, 402, 403, 5xx,
+  others). Only a request that never left, or one refused with 400, 401, 404 or 422 (Cartesia: "errors will not
+  consume credits"), is given back. An announcement is not held up by `/data` more than 3 s (2 s at most for the
+  first read, 1 s for a write).
+- **Reserve budget**: as long as `/data` could not be read (unreadable, read-only, mounted wrongly) or cannot be
+  written, the count could be lost at a restart, so only **2 requests in 24 hours** leave (each bounded by the
+  maximum length), within the daily limit. Past them, nothing is sent and the status says so; it lifts as soon as
+  `/data` is written again. A `/data` that is really empty (first start) keeps the normal limit. A cut of power or
+  a crash at the wrong moment can lose the count of one request.
+- The same text in the same voice, language, model and speed is played again from memory (7 days, 50 clips, lost
+  at a restart), not billed twice; asked several times at once (a scene announcing on several speakers), it makes
+  one request whose answer all share.
+- At most 2 requests at once (the Free plan allows 2) and 8 waiting; more at the same moment are refused ("Too
+  many announcements").
+- No retry: a request that may have left is not sent again by the integration (a retry could be billed twice).
+
+## Create the API key
+
+1. Create an account on [play.cartesia.ai](https://play.cartesia.ai), open **API Keys**
+   ([play.cartesia.ai/keys](https://play.cartesia.ai/keys)) and create a **standard** key. An admin key
+   (`sk_car_admin_…`) is refused by text to speech: the integration says so before sending anything.
+2. Choose voices in the library ([play.cartesia.ai/voices](https://play.cartesia.ai/voices)) or clone your own:
+   the identifier of a voice is a UUID (`0a1b2c3d-…`) shown on its page. Paste the identifier or the address of
+   its page (`https://play.cartesia.ai/voices/<identifier>`).
 
 ## Configuration
 
-1. Open the **Configuration** tab of the integration.
-2. Set the **latitude** and **longitude** the demo weather station should
-   observe (they default to Paris), and pick your temperature unit.
-   The **refresh interval** sets how often the weather station and the
-   plug's power are read: every 5 minutes by default, every minute at most.
-3. Save: the devices appear in the **Discovery** tab, ready to be added.
+| Field                                 | What it does                                                                                                                   |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| API key                               | Kept by Gladys in its database, never shown again, sent only to Cartesia (as a `Bearer` token).                                |
+| Model                                 | `sonic-3.6` (default), `sonic-3.5` or `sonic-3`. `sonic-latest` is not offered: it changes without notice.                     |
+| French / English / German voice       | The identifier (or page address) of a Cartesia voice. Required for the default language; empty for another: the default voice. |
+| Language when unknown                 | The language and voice used when Gladys sends no language or another one.                                                      |
+| Speaking speed                        | 0.8× to 1.25× (`generation_config.speed`).                                                                                     |
+| Daily limit (credits)                 | 500 to 10,000,000 over any 24 hours; default 10,000.                                                                           |
+| Maximum length of a text (characters) | 100 to 2,000; default 1,000.                                                                                                   |
 
-The **Prefer the local connection** toggle drives the demo plug: it reports
-the channel it actually uses as a badge (local or cloud), with an orange dot
-when it runs degraded (local refused, cloud fallback).
+The **Test the voice** button asks Cartesia for a short sentence (about 60 counted credits) with the saved settings
+and says how long it took. Nothing is played. It counts against the daily limit and waits for a pause like an
+announcement.
 
-## Actions
+## When something goes wrong
 
-- **Test the weather provider** — performs a live request to Open-Meteo and
-  shows the current temperature and humidity under the button.
-- **Identify a device** — pick one of your devices in the list and it will
-  signal itself (the demo light "blinks" in the logs).
+The status of the Configuration screen says why:
 
-## Scenes
+- **Admin API key**: create a standard key; nothing is sent with an admin key.
+- **Cartesia refused this API key** (HTTP 401: wrong, deleted or regenerated key): nothing more is sent with it,
+  even after a restart (once `/data` is read), until you enter another key or the **Test** button succeeds (it
+  sends anyway). `/data` keeps only two 8-bit prints of a salted hash of the refused key, never the key: a new key
+  is tried at once; after a restart, another key has 1 chance in 65,536 to look refused, and the Test button then
+  clears it.
+- **No credit left** (`quota_exceeded`, or HTTP 402): enable overages or change plan. No request for 60 s, then 2,
+  4… minutes up to 1 hour while it goes on; the Test button waits too. This is not a refusal of the key.
+- **Denied** (HTTP 403): not a refusal of the key; the next announcement tries again.
+- **Slow down / Cartesia failed** (HTTP 429 or 5xx): no request for 60 s, then 2, 4… minutes up to 1 hour if it
+  goes on (longer when the answer has a `Retry-After`, 6 hours at most); the Test button waits too. The pause is
+  kept in `/data` across a restart; a success ends it.
+- **Cartesia refused the request** (HTTP 400, 404, 422 or another 4xx): usually a voice that does not exist, a
+  voice that does not suit the model, or a language the voice does not speak. Only the status code and the
+  documented `error_code` (such as `voice_not_found`) are shown, never the message (it could quote your text).
+- **Could not be reached, or the connection was cut**: a cut after the request left stays counted.
+- **Did not answer in time**: Gladys waits 30 s; the integration gives up at 25 s.
+- **Not an MP3 clip**: the answer was refused (and stays counted: it may have been billed).
 
-The integration adds its own cards to the scene editor (Gladys 5.1 or
-later), under the **Integrations** category:
+## Privacy
 
-- **Motion detected** (trigger) — starts the scene when a demo motion sensor
-  sees something move. Optionally pick the sensor and what moved (person,
-  animal); left empty, any detection matches. The following actions can
-  read what moved with `{{triggerEvent.data.target}}`.
-- **Identify a device** (action) — makes the chosen device signal itself.
-  It returns whether the device could signal itself, so the following
-  actions can depend on it.
-
-## Dashboard
-
-Add the **Demo status** widget to a dashboard: it shows the live
-temperature of the weather station and the power of the office plug, the
-connection the plug currently uses (orange when degraded) and the observed
-location. Its **Identify the light** button makes the demo light signal
-itself.
-
-## Troubleshooting
-
-The integration logs everything it does: check the integration logs from the
-Gladys UI (or `docker logs` on the host) with `LOG_LEVEL=debug` for the full
-detail.
+The text to speak is sent to Cartesia. The integration never writes it to the logs or to `/data` (only its length
+in characters); the clips stay in memory only. A redirect from the Cartesia address is never followed, so the key
+goes nowhere else.

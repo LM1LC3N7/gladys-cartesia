@@ -1,0 +1,584 @@
+[
+  {
+    "name": "refused keys sent again",
+    "file": "src/app.js",
+    "from": "if (!allowRefused && this.isRefused(cfg)) throw",
+    "to": "if (false) throw"
+  },
+  {
+    "name": "no pause gate",
+    "file": "src/app.js",
+    "from": "    if (left > 0) {\n      throw new Error(",
+    "to": "    if (false) {\n      throw new Error("
+  },
+  {
+    "name": "pause never doubled",
+    "file": "src/app.js",
+    "from": "this.pauseStep ? Math.min(this.pauseStep * 2, PAUSE_MAX_MS) : PAUSE_MIN_MS",
+    "to": "PAUSE_MIN_MS"
+  },
+  {
+    "name": "pause doubled without a ceiling",
+    "file": "src/app.js",
+    "from": "Math.min(this.pauseStep * 2, PAUSE_MAX_MS)",
+    "to": "this.pauseStep * 2"
+  },
+  {
+    "name": "Retry-After unbounded",
+    "file": "src/app.js",
+    "from": "Math.min(err.retryAfterMs, RETRY_AFTER_MAX_MS)",
+    "to": "err.retryAfterMs"
+  },
+  {
+    "name": "far future pause from /data accepted",
+    "file": "src/app.js",
+    "from": "if (left > 0 && left <= RETRY_AFTER_MAX_MS) {",
+    "to": "if (left > 0) {"
+  },
+  {
+    "name": "402 does not pause",
+    "file": "src/app.js",
+    "from": "const PAUSING = new Set(['throttled', 'unavailable', 'no_credit']);",
+    "to": "const PAUSING = new Set(['throttled', 'unavailable']);"
+  },
+  {
+    "name": "credit pause not kept in /data",
+    "file": "src/app.js",
+    "from": "if (pause.credit === true) this.pauseCredit = true;",
+    "to": ""
+  },
+  {
+    "name": "daily limit not checked",
+    "file": "src/app.js",
+    "from": "if (used + credits > cfg.dailyLimit) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "refunded on a timeout",
+    "file": "src/app.js",
+    "from": "if (err instanceof SpeechError && (err.sent === false || err.processed === false)) {",
+    "to": "if (true) {"
+  },
+  {
+    "name": "never refunded",
+    "file": "src/app.js",
+    "from": "if (err instanceof SpeechError && (err.sent === false || err.processed === false)) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "credits counted as characters",
+    "file": "src/app.js",
+    "from": "Math.ceil(text.length * CREDITS_PER_CHAR)",
+    "to": "text.length"
+  },
+  {
+    "name": "text not bounded",
+    "file": "src/app.js",
+    "from": "if (text.length <= maxChars) return { text, cut: false };",
+    "to": "return { text, cut: false };"
+  },
+  {
+    "name": "cut splits a character",
+    "file": "src/app.js",
+    "from": "if (end + ch.length > maxChars) break;",
+    "to": "if (end >= maxChars) break;"
+  },
+  {
+    "name": "cut not at a space",
+    "file": "src/app.js",
+    "from": "if (space >= kept.length / 2) kept = kept.slice(0, space);",
+    "to": ""
+  },
+  {
+    "name": "clip read without bound",
+    "file": "src/cartesia.js",
+    "from": "if (size > max) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "no deadline on the request",
+    "file": "src/app.js",
+    "from": "const timer = this.timers.setTimeout(() => controller.abort(), left);",
+    "to": "const timer = undefined;"
+  },
+  {
+    "name": "queue unbounded",
+    "file": "src/app.js",
+    "from": "if (this.waiting.length >= MAX_WAITING)",
+    "to": "if (false)"
+  },
+  {
+    "name": "in flight unbounded",
+    "file": "src/app.js",
+    "from": "if (this.inFlight < MAX_IN_FLIGHT) {",
+    "to": "if (true) {"
+  },
+  {
+    "name": "/data written before it was read",
+    "file": "src/app.js",
+    "from": "    if (!this.storeReady) return Promise.resolve(false);\n",
+    "to": ""
+  },
+  {
+    "name": "second read of /data while one hangs",
+    "file": "src/app.js",
+    "from": "if (this.loading || this.storeReady || this.stopped) return this.loading;",
+    "to": "if (this.storeReady || this.stopped) return this.loading;"
+  },
+  {
+    "name": "/data read once only",
+    "file": "src/app.js",
+    "from": "          this.loadStore();\n        }, STORE_RETRY_MS);",
+    "to": "        }, STORE_RETRY_MS);"
+  },
+  {
+    "name": "first /data read not awaited",
+    "file": "src/app.js",
+    "from": "waits.push(within(this.firstLoad, STORE_LOAD_BUDGET_MS, this.timers));",
+    "to": "void 0;"
+  },
+  {
+    "name": "getConfig retried once",
+    "file": "src/app.js",
+    "from": "          this.refreshConfig(Math.min(delay * 2, CONFIG_RETRY_MAX_MS));\n",
+    "to": ""
+  },
+  {
+    "name": "getConfig spacing not growing",
+    "file": "src/app.js",
+    "from": "this.refreshConfig(Math.min(delay * 2, CONFIG_RETRY_MAX_MS));",
+    "to": "this.refreshConfig(delay);"
+  },
+  {
+    "name": "client kept after a key change",
+    "file": "src/app.js",
+    "from": "if (!this.client || this.clientKey !== key) {",
+    "to": "if (!this.client) {"
+  },
+  {
+    "name": "new key blocked in the same process",
+    "file": "src/app.js",
+    "from": "if (this.refusedFull) return this.refusedFull === sha256(credsOf(cfg));",
+    "to": "if (this.refusedFull && false) return true;"
+  },
+  {
+    "name": "one print only after a restart",
+    "file": "src/app.js",
+    "from": "return a === refused.fp[0] && b === refused.fp[1];",
+    "to": "return a === refused.fp[0];"
+  },
+  {
+    "name": "success does not lift the refusal",
+    "file": "src/app.js",
+    "from": "    this.refused = null;\n    this.refusedFull = null;\n    this.succeeded = { key: cfg.key };",
+    "to": "    this.succeeded = { key: cfg.key };"
+  },
+  {
+    "name": "Test button blocked by a refusal",
+    "file": "src/app.js",
+    "from": "      allowRefused: true,\n",
+    "to": ""
+  },
+  {
+    "name": "status sent at every call",
+    "file": "src/app.js",
+    "from": "if (id === this.lastStatus) return;",
+    "to": ""
+  },
+  {
+    "name": "cache key without the voice",
+    "file": "src/app.js",
+    "from": "sha256(JSON.stringify([model, voice, speed, language, text]))",
+    "to": "sha256(JSON.stringify([model, speed, language, text]))"
+  },
+  {
+    "name": "cache key without the model",
+    "file": "src/app.js",
+    "from": "sha256(JSON.stringify([model, voice, speed, language, text]))",
+    "to": "sha256(JSON.stringify([voice, speed, language, text]))"
+  },
+  {
+    "name": "cache never expires",
+    "file": "src/app.js",
+    "from": "if (this.now() - hit.at > CACHE_TTL_MS) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "cache unbounded",
+    "file": "src/app.js",
+    "from": "if (this.cache.size <= CACHE_MAX_ENTRIES && this.cacheChars <= CACHE_MAX_CHARS) break;",
+    "to": "break;"
+  },
+  {
+    "name": "control characters kept",
+    "file": "src/app.js",
+    "from": ".replace(/[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]/g, ' ')",
+    "to": ""
+  },
+  {
+    "name": "lone surrogates kept",
+    "file": "src/app.js",
+    "from": ".replace(/[\\uFFFE\\uFFFF]|[\\uD800-\\uDFFF]/gu, ' ')",
+    "to": ""
+  },
+  {
+    "name": "timeout of the waiters removed",
+    "file": "src/app.js",
+    "from": "          reject(new Error(t('timeout', lang)));",
+    "to": ""
+  },
+  {
+    "name": "stop leaves the store timer",
+    "file": "src/app.js",
+    "from": "for (const timer of [this.configTimer, this.storeTimer]) this.timers.clearTimeout(timer);",
+    "to": "this.timers.clearTimeout(this.configTimer);"
+  },
+  {
+    "name": "window never slides",
+    "file": "src/app.js",
+    "from": "while (this.buckets.length && this.buckets[0].at <= since) this.buckets.shift();",
+    "to": ""
+  },
+  {
+    "name": "bucket expires with its first request",
+    "file": "src/app.js",
+    "from": "    last.at = now;\n",
+    "to": ""
+  },
+  {
+    "name": "identical requests not shared",
+    "file": "src/app.js",
+    "from": "    if (inFlight) return inFlight;\n",
+    "to": ""
+  },
+  {
+    "name": "gate not checked after the queue",
+    "file": "src/app.js",
+    "from": "      this.gate(cfg, credits, lang, { allowRefused });\n",
+    "to": ""
+  },
+  {
+    "name": "no gate before the queue",
+    "file": "src/app.js",
+    "from": "    this.gate(this.config, credits, lang, { allowRefused });\n",
+    "to": ""
+  },
+  {
+    "name": "fixed salt",
+    "file": "src/app.js",
+    "from": "randomBytes(16).toString('hex')",
+    "to": "'0123456789abcdef0123456789abcdef'"
+  },
+  {
+    "name": "window longer than 24 h",
+    "file": "src/app.js",
+    "from": "const since = this.now() - WINDOW_MS;",
+    "to": "const since = this.now() - 2 * WINDOW_MS;"
+  },
+  {
+    "name": "count ahead of the clock dropped",
+    "file": "src/app.js",
+    "from": "const age = Math.max(0, wall - at);",
+    "to": "const age = wall - at; if (age < 0) continue;"
+  },
+  {
+    "name": "credits of /data not checked",
+    "file": "src/app.js",
+    "from": "!isInt(credits, 1, 1e12)",
+    "to": "false"
+  },
+  {
+    "name": "/data not saved not said",
+    "file": "src/app.js",
+    "from": "if (this.degraded() && (this.outcome === 'working'",
+    "to": "if (false && (this.outcome === 'working'"
+  },
+  {
+    "name": "slow write not flagged",
+    "file": "src/app.js",
+    "from": "      if (!saved) this.setPersisted(false);\n",
+    "to": ""
+  },
+  {
+    "name": "stop during the write ignored",
+    "file": "src/app.js",
+    "from": "        this.refund(entry); // never sent\n        throw new Error(t('stopped', lang));",
+    "to": ""
+  },
+  {
+    "name": "count written after the answer",
+    "file": "src/app.js",
+    "from": "const saved = await within(this.save(), SAVE_BUDGET_MS, this.timers, false);",
+    "to": "const saved = true;"
+  },
+  {
+    "name": "limit not counted in memory before sending",
+    "file": "src/app.js",
+    "from": "    last.credits += credits;\n",
+    "to": ""
+  },
+  {
+    "name": "directory not synced after the rename",
+    "file": "src/store.js",
+    "from": "        await dir.sync();\n",
+    "to": ""
+  },
+  {
+    "name": "403 taken as a refusal",
+    "file": "src/cartesia.js",
+    "from": "if (status === 403) return new SpeechError('denied'",
+    "to": "if (status === 403) return new SpeechError('refused'"
+  },
+  {
+    "name": "402 taken as a refusal",
+    "file": "src/cartesia.js",
+    "from": "    return new SpeechError('no_credit',",
+    "to": "    return new SpeechError('refused',"
+  },
+  {
+    "name": "401 not a refusal",
+    "file": "src/cartesia.js",
+    "from": "if (status === 401) return new SpeechError('refused'",
+    "to": "if (status === 401) return new SpeechError('invalid'"
+  },
+  {
+    "name": "429 without a pause",
+    "file": "src/cartesia.js",
+    "from": "    return new SpeechError('throttled',",
+    "to": "    return new SpeechError('invalid',"
+  },
+  {
+    "name": "redirect followed",
+    "file": "src/cartesia.js",
+    "from": "redirect: 'manual',",
+    "to": "redirect: 'follow',"
+  },
+  {
+    "name": "declared length not checked",
+    "file": "src/cartesia.js",
+    "from": "if (Number.isFinite(length) && length > MAX_AUDIO_BYTES) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "refused connection counted as sent",
+    "file": "src/cartesia.js",
+    "from": "const sent = !NOT_SENT.has(code);",
+    "to": "const sent = true;"
+  },
+  {
+    "name": "cut connection taken as never sent",
+    "file": "src/cartesia.js",
+    "from": "const sent = !NOT_SENT.has(code);",
+    "to": "const sent = false;"
+  },
+  {
+    "name": "foreign error code shown",
+    "file": "src/cartesia.js",
+    "from": "typeof code === 'string' && /^[A-Z_]{2,40}$/.test(code) ? code : 'network'",
+    "to": "String(code)"
+  },
+  {
+    "name": "text error body read",
+    "file": "src/cartesia.js",
+    "from": "  if (!type.includes('json')) {",
+    "to": "  if (false) {"
+  },
+  {
+    "name": "any content type accepted",
+    "file": "src/cartesia.js",
+    "from": "if (!AUDIO_TYPES.has(type)) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "MP3 bytes not checked",
+    "file": "src/cartesia.js",
+    "from": "if (!looksLikeMp3(audio)) throw",
+    "to": "if (false) throw"
+  },
+  {
+    "name": "speed 1 sends a generation_config",
+    "file": "src/cartesia.js",
+    "from": "if (speed !== '1') body.generation_config",
+    "to": "body.generation_config"
+  },
+  {
+    "name": "key not refused when malformed",
+    "file": "src/config.js",
+    "from": "if (!KEY.test(key)) return",
+    "to": "if (false) return"
+  },
+  {
+    "name": "unknown model accepted",
+    "file": "src/config.js",
+    "from": "if (model.bad) return",
+    "to": "if (false) return"
+  },
+  {
+    "name": "voice address of another site accepted",
+    "file": "src/config.js",
+    "from": "^https:\\/\\/play\\.cartesia\\.ai\\/voices\\/",
+    "to": "^https:\\/\\/[a-z.]+\\/voices\\/"
+  },
+  {
+    "name": "voice id not checked",
+    "file": "src/config.js",
+    "from": "if (id === undefined) return { ok: false, reason: 'voice_invalid' };",
+    "to": ""
+  },
+  {
+    "name": "limit decimal accepted",
+    "file": "src/config.js",
+    "from": "if (typeof raw === 'string' && !/^\\d+$/.test(text(raw))) return undefined;",
+    "to": ""
+  },
+  {
+    "name": "non-string choice taken as the default",
+    "file": "src/config.js",
+    "from": "if (value !== undefined && value !== null && typeof value !== 'string') return { bad: true };",
+    "to": ""
+  },
+  {
+    "name": "voice of the default language not used",
+    "file": "src/config.js",
+    "from": "return config.voices[lang] || config.voices[config.defaultLanguage];",
+    "to": "return config.voices[lang];"
+  },
+  {
+    "name": "no reserve budget while degraded",
+    "file": "src/app.js",
+    "from": "    if (this.degraded()) this.fallbackGate(lang);\n",
+    "to": ""
+  },
+  {
+    "name": "reserve budget ignores a /data never read",
+    "file": "src/app.js",
+    "from": "return !this.storeReady || this.persisted === false;",
+    "to": "return this.persisted === false;"
+  },
+  {
+    "name": "reserve budget ignores a failed write",
+    "file": "src/app.js",
+    "from": "return !this.storeReady || this.persisted === false;",
+    "to": "return !this.storeReady;"
+  },
+  {
+    "name": "reserve budget not checked again after a failed write",
+    "file": "src/app.js",
+    "from": "      if (this.degraded() && entry.fallbackAt === undefined) {",
+    "to": "      if (false) {"
+  },
+  {
+    "name": "reserve budget raised to 20 requests",
+    "file": "src/constants.js",
+    "from": "export const FALLBACK_SENDS = 2;",
+    "to": "export const FALLBACK_SENDS = 20;"
+  },
+  {
+    "name": "status does not use the reserve budget",
+    "file": "src/app.js",
+    "from": "    if (this.degraded() && this.fallback.length >= FALLBACK_SENDS) {\n      return",
+    "to": "    if (false) {\n      return"
+  },
+  {
+    "name": "language missing from the cache key",
+    "file": "src/app.js",
+    "from": "sha256(JSON.stringify([model, voice, speed, language, text]))",
+    "to": "sha256(JSON.stringify([model, voice, speed, text]))"
+  },
+  {
+    "name": "refund ignores the credits",
+    "file": "src/app.js",
+    "from": "entry.bucket.credits = Math.max(0, entry.bucket.credits - entry.credits);",
+    "to": "entry.bucket.credits = Math.max(0, entry.bucket.credits);"
+  },
+  {
+    "name": "opaque redirect classified as invalid",
+    "file": "src/cartesia.js",
+    "from": "if (type === 'opaqueredirect' || status === 0) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "reserve list not emptied by a successful write",
+    "file": "src/app.js",
+    "from": "        this.fallback = [];\n",
+    "to": ""
+  },
+  {
+    "name": "reserve sends never expire",
+    "file": "src/app.js",
+    "from": "while (this.fallback.length && this.fallback[0] <= since) this.fallback.shift();",
+    "to": ""
+  },
+  {
+    "name": "refused at the reserve after the write but counted",
+    "file": "src/app.js",
+    "from": "          this.refund(entry); // never sent\n          this.publishStatus();",
+    "to": "          this.publishStatus();"
+  },
+  {
+    "name": "429 not counted (refunded)",
+    "file": "src/cartesia.js",
+    "from": "const NOT_PROCESSED = new Set([400, 401, 404, 422]);",
+    "to": "const NOT_PROCESSED = new Set([400, 401, 404, 422, 429, 402, 403, 500, 503]);"
+  },
+  {
+    "name": "400 kept counted",
+    "file": "src/cartesia.js",
+    "from": "const NOT_PROCESSED = new Set([400, 401, 404, 422]);",
+    "to": "const NOT_PROCESSED = new Set([401, 404, 422]);"
+  },
+  {
+    "name": "quota_exceeded not a pause",
+    "file": "src/cartesia.js",
+    "from": "if (errorCode === 'quota_exceeded' || status === 402) {",
+    "to": "if (status === 402) {"
+  },
+  {
+    "name": "any error_code shown",
+    "file": "src/cartesia.js",
+    "from": "return typeof code === 'string' && KNOWN_CODES.has(code) ? code : undefined;",
+    "to": "return typeof code === 'string' ? code : undefined;"
+  },
+  {
+    "name": "error body read without bound",
+    "file": "src/cartesia.js",
+    "from": "readBounded(res.body, MAX_ERROR_BYTES, signal)",
+    "to": "readBounded(res.body, Infinity, signal)"
+  },
+  {
+    "name": "admin key accepted",
+    "file": "src/config.js",
+    "from": "if (ADMIN_KEY.test(key)) return { ok: false, reason: 'key_admin' };",
+    "to": ""
+  },
+  {
+    "name": "missing voice of the default language accepted",
+    "file": "src/config.js",
+    "from": "if (!voices[language.value]) return { ok: false, reason: 'voice_missing' };",
+    "to": ""
+  },
+  {
+    "name": "credit margin lowered below the characters",
+    "file": "src/constants.js",
+    "from": "export const CREDITS_PER_CHAR = 1.25;",
+    "to": "export const CREDITS_PER_CHAR = 0.9;"
+  },
+  {
+    "name": "no version header",
+    "file": "src/cartesia.js",
+    "from": "            'Cartesia-Version': API_VERSION,\n",
+    "to": ""
+  },
+  {
+    "name": "buckets never merged per minute",
+    "file": "src/app.js",
+    "from": "now - last.start >= BUCKET_MS",
+    "to": "true"
+  },
+  {
+    "name": "oversized /data not collapsed",
+    "file": "src/app.js",
+    "from": "if (this.buckets.length > 2 * 1440) {",
+    "to": "if (false) {"
+  }
+]

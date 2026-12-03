@@ -1,177 +1,305 @@
 {
   "manifest_version": 1,
-  "type": "device",
-  "name": "Demo Devices Template",
+  "type": "tts",
+  "name": "Cartesia",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Cartesia Sonic voices for Gladys announcements, with your own API key.",
+    "fr": "Voix Cartesia Sonic pour les annonces de Gladys, avec votre propre clé d’API."
   },
-  "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
-  "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "version": "0.1.0",
+  "docker_image": "ghcr.io/lm1lc3n7/gladys-cartesia:0.1.0",
+  "gladys_version": ">=5.3.0",
+  "cover_image": "https://raw.githubusercontent.com/LM1LC3N7/gladys-cartesia/main/cover.png",
+  "categories": ["assistants"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Your Cartesia account",
+        "fr": "Votre compte Cartesia"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Cartesia bills text to speech in credits, about 1 credit per character of text, from the monthly credits of your plan (Free plan included); past them, requests fail unless overages are enabled. Create a standard API key (not an admin key) on play.cartesia.ai. The integration counts 1.25 credits per character, so its limit is reached before the bill.",
+        "fr": "Cartesia facture la synthèse vocale en crédits, environ 1 crédit par caractère de texte, sur les crédits mensuels de votre offre (offre gratuite comprise) ; au-delà, les requêtes échouent sauf si les dépassements sont activés. Créez une clé d’API standard (pas une clé d’administration) sur play.cartesia.ai. L’intégration compte 1,25 crédit par caractère, pour que sa limite soit atteinte avant la facture."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://docs.cartesia.ai/pricing",
+          "label": {
+            "en": "Cartesia pricing",
+            "fr": "Tarifs Cartesia"
+          }
+        },
+        {
+          "url": "https://play.cartesia.ai/keys",
+          "label": {
+            "en": "Cartesia API keys",
+            "fr": "Clés d’API Cartesia"
+          }
+        },
+        {
+          "url": "https://play.cartesia.ai/voices",
+          "label": {
+            "en": "Cartesia voices",
+            "fr": "Voix Cartesia"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "api_key",
+      "type": "secret",
+      "label": {
+        "en": "API key",
+        "fr": "Clé d’API"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "Kept by Gladys in its database, never shown again, sent only to Cartesia.",
+        "fr": "Gardée par Gladys dans sa base, jamais réaffichée, envoyée seulement à Cartesia."
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
+      "key": "model",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "label": {
+        "en": "Model",
+        "fr": "Modèle"
+      },
+      "description": {
+        "en": "All bill about 1 credit per character. sonic-latest, which changes without notice, is not offered.",
+        "fr": "Tous facturent environ 1 crédit par caractère. sonic-latest, qui change sans prévenir, n’est pas proposé."
+      },
       "required": false,
-      "default": "celsius",
+      "default": "sonic-3.6",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "sonic-3.6",
+          "label": {
+            "en": "Sonic 3.6 (recommended)",
+            "fr": "Sonic 3.6 (recommandé)"
+          }
+        },
+        {
+          "value": "sonic-3.5",
+          "label": {
+            "en": "Sonic 3.5",
+            "fr": "Sonic 3.5"
+          }
+        },
+        {
+          "value": "sonic-3",
+          "label": {
+            "en": "Sonic 3",
+            "fr": "Sonic 3"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "key": "voice_fr",
+      "type": "string",
+      "label": {
+        "en": "French voice",
+        "fr": "Voix française"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "The identifier of a Cartesia voice (a UUID such as 0a1b2c3d-…, shown on its page at play.cartesia.ai/voices), or the address of that page. Required for the default language; empty for another language: the voice of the default language, speaking that language.",
+        "fr": "L’identifiant d’une voix Cartesia (un UUID comme 0a1b2c3d-…, visible sur sa page à play.cartesia.ai/voices), ou l’adresse de cette page. Obligatoire pour la langue par défaut ; vide pour une autre langue : la voix de la langue par défaut, qui parle cette langue."
+      },
+      "required": false
+    },
+    {
+      "key": "voice_en",
+      "type": "string",
+      "label": {
+        "en": "English voice",
+        "fr": "Voix anglaise"
+      },
+      "description": {
+        "en": "The identifier of a Cartesia voice (a UUID such as 0a1b2c3d-…, shown on its page at play.cartesia.ai/voices), or the address of that page. Required for the default language; empty for another language: the voice of the default language, speaking that language.",
+        "fr": "L’identifiant d’une voix Cartesia (un UUID comme 0a1b2c3d-…, visible sur sa page à play.cartesia.ai/voices), ou l’adresse de cette page. Obligatoire pour la langue par défaut ; vide pour une autre langue : la voix de la langue par défaut, qui parle cette langue."
+      },
+      "required": false
+    },
+    {
+      "key": "voice_de",
+      "type": "string",
+      "label": {
+        "en": "German voice",
+        "fr": "Voix allemande"
+      },
+      "description": {
+        "en": "The identifier of a Cartesia voice (a UUID such as 0a1b2c3d-…, shown on its page at play.cartesia.ai/voices), or the address of that page. Required for the default language; empty for another language: the voice of the default language, speaking that language.",
+        "fr": "L’identifiant d’une voix Cartesia (un UUID comme 0a1b2c3d-…, visible sur sa page à play.cartesia.ai/voices), ou l’adresse de cette page. Obligatoire pour la langue par défaut ; vide pour une autre langue : la voix de la langue par défaut, qui parle cette langue."
+      },
+      "required": false
+    },
+    {
+      "key": "default_language",
+      "type": "select",
+      "label": {
+        "en": "Language when unknown",
+        "fr": "Langue si inconnue"
+      },
+      "description": {
+        "en": "The language (and voice) used when Gladys sends no language, or another one. Its voice is required.",
+        "fr": "La langue (et la voix) utilisée quand Gladys n’envoie pas de langue, ou une autre. Sa voix est obligatoire."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "en",
+      "options": [
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français"
+          }
+        },
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand"
+          }
+        }
+      ]
+    },
+    {
+      "key": "speed",
+      "type": "select",
+      "label": {
+        "en": "Speaking speed",
+        "fr": "Vitesse de parole"
+      },
+      "required": false,
+      "default": "1",
+      "options": [
+        {
+          "value": "0.8",
+          "label": {
+            "en": "Slow (0.8×)",
+            "fr": "Lente (0,8×)"
+          }
+        },
+        {
+          "value": "0.9",
+          "label": {
+            "en": "A little slow (0.9×)",
+            "fr": "Un peu lente (0,9×)"
+          }
+        },
+        {
+          "value": "1",
+          "label": {
+            "en": "Normal",
+            "fr": "Normale"
+          }
+        },
+        {
+          "value": "1.1",
+          "label": {
+            "en": "A little fast (1.1×)",
+            "fr": "Un peu rapide (1,1×)"
+          }
+        },
+        {
+          "value": "1.25",
+          "label": {
+            "en": "Fast (1.25×)",
+            "fr": "Rapide (1,25×)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "daily_credit_limit",
+      "type": "number",
+      "label": {
+        "en": "Daily limit (credits)",
+        "fr": "Limite quotidienne (crédits)"
+      },
+      "description": {
+        "en": "Nothing more is sent to Cartesia once this many credits were counted over the last 24 hours (a sliding window), 1.25 per character. The default, 10,000, is about 8,000 characters a day. A clip served from memory (the same sentence again) is not counted.",
+        "fr": "Plus rien n’est envoyé à Cartesia une fois ce nombre de crédits compté sur les dernières 24 heures (une fenêtre glissante), 1,25 par caractère. La valeur par défaut, 10 000, fait environ 8 000 caractères par jour. Un clip resservi depuis la mémoire (la même phrase à nouveau) n’est pas compté."
+      },
+      "required": false,
+      "default": 10000,
+      "min": 500,
+      "max": 10000000
+    },
+    {
+      "key": "max_text_chars",
+      "type": "number",
+      "label": {
+        "en": "Maximum length of a text (characters)",
+        "fr": "Longueur maximale d’un texte (caractères)"
+      },
+      "description": {
+        "en": "A longer text is cut (at a space when possible) before it is sent: 1,000 characters is about a minute of speech.",
+        "fr": "Un texte plus long est coupé (sur une espace si possible) avant l’envoi : 1 000 caractères font environ une minute de parole."
+      },
+      "required": false,
+      "default": 1000,
+      "min": 100,
+      "max": 2000
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
-    }
-  ],
-  "scene_triggers": [
-    {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
-      "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+      "key": "test_voice",
+      "label": {
+        "en": "Test the voice",
+        "fr": "Tester la voix"
       },
+      "description": {
+        "en": "Asks Cartesia for a short sentence (about 60 credits) with the saved settings and says how it went. Nothing is played.",
+        "fr": "Demande à Cartesia une courte phrase (environ 60 crédits) avec les réglages enregistrés et dit comment cela s’est passé. Rien n’est joué."
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
-          "key": "device",
+          "key": "language",
           "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "Voice to test",
+            "fr": "Voix à tester"
+          },
+          "required": false,
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "fr",
+              "label": {
+                "en": "French voice",
+                "fr": "Voix française"
+              }
+            },
+            {
+              "value": "en",
+              "label": {
+                "en": "English voice",
+                "fr": "Voix anglaise"
+              }
+            },
+            {
+              "value": "de",
+              "label": {
+                "en": "German voice",
+                "fr": "Voix allemande"
+              }
+            }
           ]
         }
-      ],
-      "variables": [
-        {
-          "key": "target",
-          "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
-        }
       ]
-    }
-  ],
-  "scene_actions": [
-    {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
-      },
-      "timeout_seconds": 15,
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ],
-      "outputs": [
-        {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
-        }
-      ]
-    }
-  ],
-  "widgets": [
-    {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
-      },
-      "icon": "activity",
-      "action_timeout_seconds": 15
     }
   ]
 }

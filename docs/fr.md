@@ -1,67 +1,111 @@
-# Template de démonstration
+# Cartesia
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+Donne à Gladys les voix de **Cartesia** (les modèles Sonic : sa bibliothèque de voix, ou une voix que vous y avez
+clonée) pour ses annonces (l’action de scène « Jouer une notification ») et la réponse de l’assistant vocal, avec
+**la clé d’API de votre propre compte Cartesia**. Non officielle : sans lien avec Cartesia.
 
-## Ce que vous obtenez
+Cette intégration n’a encore jamais été testée avec un vrai compte Cartesia : elle a été écrite d’après la
+documentation de l’API Cartesia (docs.cartesia.ai, « Text-to-Speech (Bytes) », « API Errors », « Pricing »,
+« Concurrency », décembre 2026) et testée contre une imitation locale de cette API.
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+## Ce qu’elle fait
+
+Gladys envoie un texte (2 000 caractères au plus) et la langue de l’utilisateur. L’intégration prend la voix que
+vous avez choisie pour cette langue (français, anglais ou allemand ; sinon la voix de la « Langue si inconnue »,
+qui parle alors la langue demandée), demande à Cartesia un clip MP3 (44,1 kHz, 128 kbit/s) avec le modèle choisi,
+et le remet à Gladys, qui le joue sur vos enceintes.
+
+Ensuite, dans Gladys, ouvrez **Intégrations → Intelligence artificielle**, carte **Voix**, et choisissez
+**Cartesia**.
+
+Limites de Gladys elle-même (pas de cette intégration) : le clip est servi aux enceintes de votre réseau local, et
+la réponse de l’assistant vocal reste en texte dans une page HTTPS (voir la documentation de Gladys).
+
+## Ce que cela coûte
+
+Cartesia facture la synthèse vocale en **crédits**, « environ 1 crédit par caractère » de texte, un peu plus ou
+moins selon son prétraitement ([docs.cartesia.ai/pricing](https://docs.cartesia.ai/pricing), décembre 2026), sur
+les crédits mensuels de votre offre (offre gratuite comprise). Une fois épuisés, les requêtes échouent, sauf si
+les dépassements sont activés sur votre compte (ils sont alors facturés en plus).
+
+Pour garder la facture en main :
+
+- **Longueur maximale d’un texte** (1 000 caractères par défaut, environ une minute de parole) : un texte plus long
+  est coupé avant l’envoi, sur une espace s’il y en a une dans la seconde moitié.
+- **Limite quotidienne** (10 000 crédits par défaut, environ 8 000 caractères) : l’intégration compte **1,25 crédit
+  par caractère** (une unité UTF-16, jamais moins que les caractères affichés), pour atteindre sa limite avant le
+  compte de Cartesia. La limite vaut pour **n’importe quelles 24 heures** (une fenêtre glissante, comptée à la
+  minute), pas pour un jour du calendrier. Chaque requête est comptée en mémoire avant de partir, et écrite dans
+  `/data` (l’écriture attendue 1 s au plus). Une requête qui a pu être facturée reste comptée : pas de réponse,
+  connexion coupée, clip inutilisable, redirection, et tout statut d’erreur que Cartesia ne documente pas comme un
+  refus de la requête (429, 402, 403, 5xx, autres). Seule une requête jamais partie, ou refusée en 400, 401, 404 ou
+  422 (Cartesia : « les erreurs ne consomment pas de crédits »), est rendue. Une annonce n’est pas retenue par
+  `/data` plus de 3 s (2 s au plus pour la première lecture, 1 s pour une écriture).
+- **Budget de secours** : tant que `/data` n’a pas pu être lu (illisible, en lecture seule, mal monté) ou ne peut
+  pas être écrit, le compte pourrait être perdu à un redémarrage : seules **2 requêtes en 24 heures** partent
+  (chacune bornée par la longueur maximale), dans la limite quotidienne. Au-delà, rien n’est envoyé et le statut le
+  dit ; cela se lève dès que `/data` est de nouveau écrit. Un `/data` vraiment vide (premier démarrage) garde la
+  limite normale. Une coupure de courant ou un plantage au mauvais moment peut perdre le compte d’une requête.
+- Le même texte dans la même voix, langue, modèle et vitesse est rejoué depuis la mémoire (7 jours, 50 clips,
+  perdus au redémarrage), sans être facturé deux fois ; demandé plusieurs fois à la fois (une scène qui annonce sur
+  plusieurs enceintes), il ne fait qu’une requête dont tous partagent la réponse.
+- Au plus 2 requêtes à la fois (l’offre gratuite en permet 2) et 8 en attente ; au-delà au même moment, refus
+  (« Trop d’annonces à la fois »).
+- Aucun nouvel essai : une requête qui a pu partir n’est pas renvoyée par l’intégration (un nouvel essai pourrait
+  être facturé deux fois).
+
+## Créer la clé d’API
+
+1. Créez un compte sur [play.cartesia.ai](https://play.cartesia.ai), ouvrez **API Keys**
+   ([play.cartesia.ai/keys](https://play.cartesia.ai/keys)) et créez une clé **standard**. Une clé
+   d’administration (`sk_car_admin_…`) est refusée par la synthèse vocale : l’intégration le dit avant tout envoi.
+2. Choisissez des voix dans la bibliothèque ([play.cartesia.ai/voices](https://play.cartesia.ai/voices)) ou clonez
+   la vôtre : l’identifiant d’une voix est un UUID (`0a1b2c3d-…`) affiché sur sa page. Collez l’identifiant ou
+   l’adresse de sa page (`https://play.cartesia.ai/voices/<identifiant>`).
 
 ## Configuration
 
-1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
+| Champ                                  | Rôle                                                                                                                                 |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Clé d’API                              | Gardée par Gladys dans sa base, jamais réaffichée, envoyée seulement à Cartesia (en jeton `Bearer`).                                 |
+| Modèle                                 | `sonic-3.6` (par défaut), `sonic-3.5` ou `sonic-3`. `sonic-latest` n’est pas proposé : il change sans prévenir.                      |
+| Voix française / anglaise / allemande  | L’identifiant (ou l’adresse de la page) d’une voix Cartesia. Obligatoire pour la langue par défaut ; vide pour une autre : celle-ci. |
+| Langue si inconnue                     | La langue et la voix utilisées quand Gladys n’envoie pas de langue, ou une autre.                                                    |
+| Vitesse de parole                      | 0,8× à 1,25× (`generation_config.speed`).                                                                                            |
+| Limite quotidienne (crédits)           | 500 à 10 000 000 sur n’importe quelles 24 heures ; 10 000 par défaut.                                                                |
+| Longueur maximale d’un texte (caract.) | 100 à 2 000 ; 1 000 par défaut.                                                                                                      |
 
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+Le bouton **Tester la voix** demande à Cartesia une courte phrase (environ 60 crédits comptés) avec les réglages
+enregistrés et dit combien de temps cela a pris. Rien n’est joué. Il compte dans la limite quotidienne et attend
+la fin d’une pause comme une annonce.
 
-## Actions
+## En cas de problème
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+Le statut de l’écran Configuration dit pourquoi :
 
-## Scènes
+- **Clé d’API d’administration** : créez une clé standard ; rien n’est envoyé avec une clé d’administration.
+- **Cartesia a refusé cette clé d’API** (HTTP 401 : clé erronée, supprimée ou régénérée) : plus rien n’est envoyé
+  avec elle, même après un redémarrage (une fois `/data` lu), tant que vous ne saisissez pas une autre clé ou que
+  le bouton **Tester** ne réussit pas (il envoie quand même). `/data` ne garde que deux empreintes de 8 bits d’un
+  condensé salé de la clé refusée, jamais la clé : une nouvelle clé est essayée aussitôt ; après un redémarrage,
+  une autre clé a 1 chance sur 65 536 de sembler refusée, et le bouton Tester la débloque alors.
+- **Plus de crédit** (`quota_exceeded`, ou HTTP 402) : activez les dépassements ou changez d’offre. Aucune requête
+  pendant 60 s, puis 2, 4… minutes jusqu’à 1 heure tant que cela dure ; le bouton Tester attend aussi. Ce n’est
+  pas un refus de la clé.
+- **Refusé** (HTTP 403) : pas un refus de la clé ; l’annonce suivante réessaie.
+- **Ralentir / Cartesia en échec** (HTTP 429 ou 5xx) : aucune requête pendant 60 s, puis 2, 4… minutes jusqu’à
+  1 heure si cela dure (plus longtemps si la réponse porte un `Retry-After`, 6 heures au plus) ; le bouton Tester
+  attend aussi. La pause est gardée dans `/data` à travers un redémarrage ; un succès y met fin.
+- **Cartesia a refusé la requête** (HTTP 400, 404, 422 ou un autre 4xx) : en général une voix qui n’existe pas,
+  une voix qui ne convient pas au modèle, ou une langue que la voix ne parle pas. Seuls le code de statut et
+  l’`error_code` documenté (comme `voice_not_found`) sont affichés, jamais le message (il pourrait citer votre
+  texte).
+- **Injoignable, ou connexion coupée** : une coupure après le départ de la requête reste comptée.
+- **Pas de réponse à temps** : Gladys attend 30 s ; l’intégration abandonne à 25 s.
+- **Pas un clip MP3** : la réponse est refusée (et reste comptée : elle a pu être facturée).
 
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
+## Confidentialité
 
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
-
-## Tableau de bord
-
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
-
-## Dépannage
-
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+Le texte à dire est envoyé à Cartesia. L’intégration ne l’écrit jamais dans les journaux ni dans `/data`
+(seulement sa longueur en caractères) ; les clips restent en mémoire seulement. Une redirection depuis l’adresse de
+Cartesia n’est jamais suivie : la clé ne part nulle part ailleurs.
