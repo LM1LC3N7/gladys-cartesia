@@ -40,6 +40,7 @@
 
 ## Decisions
 
+- **Logo (2026-12-05)**: allowed. cartesia.ai/brand (guidelines: logo unaltered, dark on light) and cartesia.ai/brand/cartesia-logo-primary.svg, used unchanged on a white card.
 - **0.1.0 set by hand** in package.json, package-lock.json and the manifest
   (`docker_image` `ghcr.io/lm1lc3n7/gladys-cartesia:0.1.0`); the Release
   workflow takes over afterwards. No version is pinned in the tests nor in

@@ -111,3 +111,5 @@ Le statut de l’écran Configuration dit pourquoi :
 Le texte à dire est envoyé à Cartesia. L’intégration ne l’écrit jamais dans les journaux ni dans `/data`
 (seulement sa longueur en caractères) ; les clips restent en mémoire seulement. Une redirection depuis l’adresse de
 Cartesia n’est jamais suivie : la clé ne part nulle part ailleurs.
+
+Cartesia et son logo sont des marques de Cartesia. Cette intégration est non officielle, sans lien avec Cartesia ni approuvée par Cartesia.

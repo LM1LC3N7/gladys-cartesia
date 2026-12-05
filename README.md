@@ -39,3 +39,5 @@ Open points and decisions: [TODO.md](TODO.md).
 
 Apache-2.0 ([LICENSE](LICENSE)). See
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Cartesia and its logo are trademarks of Cartesia. This integration is unofficial and is not affiliated with, endorsed or sponsored by Cartesia.
